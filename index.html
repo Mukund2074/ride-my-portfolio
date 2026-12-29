@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="data:," />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Panda Delivery · Mukund Hadiya</title>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: system-ui, sans-serif; }
+    canvas { display: block; touch-action: none; }
+    .touch { display: none; }
+    #hud { position: fixed; top: 16px; left: 16px; max-width: 55vw; color: #fff; text-shadow: 0 1px 3px #000; }
+    dialog { border: 0; }
+    dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+    #map { cursor: pointer; position: fixed; top: 16px; right: 16px; width: clamp(130px, 27vmin, 210px); aspect-ratio: 1; border-radius: 50%; border: 4px solid rgb(14 17 28 / 0.85); outline: 2px solid rgb(255 255 255 / 0.5); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
+    #speed { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: clamp(100px, 24vmin, 160px); fill: #fff; stroke: #fff; text-anchor: middle; }
+    #speed text { stroke: none; }
+    #toast { position: fixed; top: 22%; left: 50%; translate: -50%; padding: 8px 18px; border-radius: 999px; background: #c92a2a; color: #fff; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+    #toast.show { opacity: 1; }
+    @media (pointer: coarse) { .touch { display: block; } .keys { display: none; } }
+    #card { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); width: min(420px, 86vw); box-sizing: border-box; padding: 16px 20px 18px; border-radius: 18px; border-top: 5px solid var(--accent, #e8590c); background: rgb(14 17 28 / 0.9); color: #fff; box-shadow: 0 12px 40px rgb(0 0 0 / 0.5); translate: -50% calc(100% + 40px); opacity: 0; transition: translate 0.35s, opacity 0.35s; }
+    #card.show { translate: -50% 0; opacity: 1; }
+    #card small { text-transform: uppercase; letter-spacing: 0.1em; color: #adb5bd; font-size: 11px; }
+    #card h2 { margin: 2px 0 4px; font-size: 20px; }
+    #card p { margin: 0 0 12px; font-size: 14px; color: #dee2e6; }
+    #card a, #cards a { display: inline-block; padding: 9px 18px; border-radius: 999px; background: #e8590c; color: #fff; font-weight: 700; text-decoration: none; }
+    #card button { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: #adb5bd; font-size: 24px; cursor: pointer; }
+    #card kbd { margin-left: 10px; font-size: 12px; color: #adb5bd; }
+    #tools { position: fixed; right: 16px; top: calc(clamp(130px, 27vmin, 210px) + 30px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    #tools button { height: 42px; min-width: 42px; border-radius: 21px; border: 1px solid rgb(255 255 255 / 0.25); background: rgb(14 17 28 / 0.72); backdrop-filter: blur(8px); color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); transition: transform 0.15s, background 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; }
+    #tools button:hover { transform: translateY(-2px); background: rgb(30 36 56 / 0.9); }
+    #tools button:active { transform: scale(0.94); }
+    #tools button.off { opacity: 0.5; }
+    #tools #streetview { padding: 0 18px; border: 0; background: linear-gradient(135deg, #ff922b, #e8590c); letter-spacing: 0.02em; }
+    #street { position: fixed; inset: 0; pointer-events: none; color: #fff; }
+    #street[hidden] { display: none; }
+    #street button, #street a, #street article { pointer-events: auto; }
+    #street nav { position: absolute; top: 14px; left: 50%; translate: -50%; display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 999px; background: rgb(14 17 28 / 0.85); white-space: nowrap; }
+    #street nav button, #cards button { border: 0; border-radius: 999px; padding: 8px 14px; background: #343a40; color: #fff; cursor: pointer; font-weight: 700; }
+    #cards { position: absolute; left: 0; right: 0; top: 74px; display: flex; justify-content: space-between; gap: 10px; padding: 0 16px; }
+    #cards article { flex: 1; max-width: 340px; display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-radius: 16px; border-top: 5px solid; background: rgb(14 17 28 / 0.9); }
+    #cards strong, #cards small { width: 100%; }
+    #cards small { color: #adb5bd; margin-top: -6px; }
+    body:has(#street:not([hidden])) #tools { top: auto; bottom: 120px; }
+    body:has(#street:not([hidden])) :is(#hud, #map, #streetview, #toast) { display: none; }
+    #atlas { width: min(980px, 94vw); max-width: none; max-height: 90vh; box-sizing: border-box; padding: 18px; background: #10131f; color: #fff; border: 1px solid #2c3350; border-radius: 22px; }
+    #atlas header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    #atlas header form { margin: 0; }
+    #atlas header button { border: 0; border-radius: 999px; padding: 8px 16px; background: #2c3350; color: #fff; font-weight: 700; cursor: pointer; }
+    .atlas-body { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    #bigmap { width: min(520px, 100%, 62vh); aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
+    #atlas ul { flex: 1 1 280px; list-style: none; margin: 0; padding: 0; max-height: min(520px, 62vh); overflow: auto; }
+    #atlas li { display: flex; gap: 6px; margin-bottom: 6px; }
+    #atlas li button { flex: 1; display: flex; flex-direction: column; text-align: left; padding: 8px 12px; border: 0; border-left: 5px solid var(--accent); border-radius: 10px; background: #1b2033; color: #fff; cursor: pointer; font: inherit; font-size: 14px; }
+    #atlas li button:hover { background: #262d48; }
+    #atlas li small { color: #8f9bb8; }
+    #atlas li a { display: grid; place-items: center; width: 42px; border-radius: 10px; background: #e8590c; color: #fff; text-decoration: none; font-weight: 700; }
+    button { -webkit-touch-callout: none; }
+    @media (pointer: coarse) and (orientation: portrait) and (max-height: 700px) {
+      body:not(:has(#street:not([hidden]))) #tools.open { flex-wrap: wrap-reverse; max-height: 144px; }
+    }
+    @media (max-height: 760px) and (pointer: fine) { #tools button { height: 36px; min-width: 36px; } #tools { gap: 6px; } }
+    /* Touch controls */
+    :root { --u: clamp(0.85px, 0.256vmin, 1.4px); --glass: linear-gradient(165deg, rgb(54 62 92 / 0.72), rgb(12 15 26 / 0.72)); }
+    #menu, #speed .arc { display: none; }
+    @media (pointer: coarse) {
+      #pad, .btn { position: fixed; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+      #pad { display: flex; gap: calc(14 * var(--u)); left: calc(14px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+      #pad span, .btn { display: grid; place-items: center; box-sizing: border-box; border: 1.5px solid var(--rim, rgb(255 255 255 / 0.35)); border-radius: 50%; background: rgb(10 14 28 / 0.18); color: #fff; transition: scale 0.08s, background 0.08s, box-shadow 0.08s; }
+      #pad span { width: calc(64 * var(--u)); height: calc(64 * var(--u)); pointer-events: none; }
+      #pad svg, .btn svg { width: 54%; height: 54%; fill: currentColor; opacity: 0.9; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+      #pad span.on, .btn.on { scale: 0.92; border-color: var(--glow, #ffa94d); background: color-mix(in srgb, var(--glow, #ffa94d) 40%, transparent); box-shadow: 0 0 18px var(--glow, #ffa94d), inset 0 0 12px var(--glow, #ffa94d); }
+      .btn { width: calc(var(--w) * var(--u)); height: calc(var(--w) * var(--u)); right: calc(14px + env(safe-area-inset-right) + var(--x) * var(--u)); bottom: calc(var(--y) * var(--u) + env(safe-area-inset-bottom)); padding: 0; }
+      #gas { --w: 70; --x: 0; --y: 44; --glow: #51cf66; --rim: rgb(105 219 124 / 0.75); }
+      #back { --w: 56; --x: 76; --y: 22; --glow: #ff6b6b; --rim: rgb(255 135 135 / 0.75); }
+      #drift { --w: 48; --x: 66; --y: 92; --glow: #4dabf7; }
+      #honk { --w: 40; --x: 6; --y: 130; --glow: #ffd43b; }
+
+      #menu { display: block; }
+      #horn, #tools:not(.open) :is(#light, #time, #rain, #sound) { display: none; }
+      #tools button { position: relative; width: 44px; min-width: 44px; height: 44px; border-radius: 14px; background: var(--glass); font-size: 0; }
+      #tools button::before { content: ''; position: absolute; inset: 11px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+      #tools button:is(.off, .mute)::after { content: ''; position: absolute; left: 10px; right: 10px; top: 21px; height: 2px; background: #fff; rotate: -45deg; }
+      #tools #streetview { padding: 0; background: linear-gradient(165deg, #ff922b, #d9480f); }
+      #tools.open #menu { background: #fff; color: #10131f; }
+      #menu { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h10M18%207h2M4%2017h2M10%2017h10%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%277%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%278%27%20cy%3D%2717%27%20r%3D%272%27/%3E%3C/svg%3E"); }
+      #streetview { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-7%209%207M5%2010v10h14V10M10%2020v-5h4v5%27/%3E%3C/svg%3E"); }
+      #light { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%205C5%205%203%209%203%2012s2%207%207%207zM14%207h7M14%2012h7M14%2017h7%27/%3E%3C/svg%3E"); }
+      #time { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M12%202v2M12%2020v2M2%2012h2M20%2012h2M5%205l1.5%201.5M17.5%2017.5L19%2019M19%205l-1.5%201.5M6.500%2017.500L5%2019%27/%3E%3C/svg%3E"); }
+      #rain { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%2015a4%204%200%20010-8%206%206%200%200111%201%203.500%203.500%200%20010%207zM8%2018l-1%203M13%2018l-1%203M18%2018l-1%203%27/%3E%3C/svg%3E"); }
+      #sound { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%209v6h4l5%204V5L8%209zM16%209a4%204%200%20010%206M19%206a8%208%200%20010%2012%27/%3E%3C/svg%3E"); }
+      #hud { gap: 6px; }
+      #progress { padding: 5px 14px 5px 5px; }
+      #progress i { width: 32px; height: 32px; }
+      #progress small { font-size: 9px; }
+      #count { font-size: 17px; }
+      #speed { top: 116px; bottom: auto; width: 76px; filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.4)); }
+      #speed .marks, #speed .needle, #speed circle:not(.arc) { display: none; }
+      #speed .value { font-size: 36px; transform: translateY(-14px); }
+      #speed text:last-of-type { font-size: 12px; transform: translateY(-8px); }
+      #speed .arc { display: inline; }
+      #card { bottom: calc(200 * var(--u) + env(safe-area-inset-bottom)); }
+      body:has(#street:not([hidden])) #speed { top: auto; bottom: calc(170px + env(safe-area-inset-bottom)); }
+      body:has(#street:not([hidden])) #tools { bottom: calc(200 * var(--u) + env(safe-area-inset-bottom)); }
+    }
+
+    #hud { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-shadow: none; }
+    #progress, #next { display: flex; align-items: center; gap: 10px; border: 1px solid rgb(255 255 255 / 0.14); background: rgb(14 17 28 / 0.62); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); }
+    #progress { --done: 0; padding: 8px 16px 8px 8px; border-radius: 999px; }
+    #progress i { width: 38px; height: 38px; border-radius: 50%; background: conic-gradient(#ff922b calc(var(--done) * 1turn), rgb(255 255 255 / 0.16) 0); mask: radial-gradient(circle, transparent 56%, #000 58%); }
+    #progress small { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #adb5bd; }
+    #progress span { font-size: 13px; color: #868e96; font-weight: 700; }
+    #count { font-size: 21px; color: #fff; }
+    #next { padding: 7px 14px 7px 7px; border-radius: 999px; font-size: 13px; }
+    #next[hidden] { display: none; }
+    #next i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent, #e8590c); font-style: normal; font-size: 11px; }
+    #next em { font-style: normal; color: #ffc078; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 320px; font-size: 11px; color: #e9ecef; text-shadow: 0 1px 2px #000; }
+    .hints kbd { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: rgb(14 17 28 / 0.7); border: 1px solid rgb(255 255 255 / 0.25); font: 700 10px system-ui, sans-serif; }
+    @media (pointer: coarse) { .hints { display: none; } }
+    @media (pointer: coarse) and (orientation: landscape) {
+      #hud { max-width: 34vw; }
+      #tools, body:has(#street:not([hidden])) #tools { flex-direction: row; top: 10px; bottom: auto; right: calc(clamp(130px, 27vmin, 210px) + 36px); }
+      body:has(#street:not([hidden])) #tools { top: auto; bottom: 10px; right: 50%; translate: 50%; }
+      #cards { top: 56px; }
+      #cards article { padding: 6px 12px; gap: 6px; max-width: 280px; }
+      #cards small { display: none; }
+      #speed { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; translate: -50%; }
+      body:has(#street:not([hidden])) #speed { display: none; }
+      #card { bottom: 10px; width: min(340px, 42vw); }
+    }
+    @media not all and (pointer: coarse) { .touch { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div id="progress">
+      <i></i>
+      <div><small>Places visited</small><span><b id="count">0</b>/17</span></div>
+    </div>
+    <div id="next" hidden><i>➤</i><strong></strong><em></em></div>
+    <div class="keys hints"><kbd>WASD</kbd>drive<kbd>Space</kbd>brake<kbd>Shift</kbd>drift<kbd>H</kbd>horn<kbd>L</kbd>lights<kbd>T</kbd>time<kbd>R</kbd>rain<kbd>M</kbd>map</div>
+  </div>
+  <div id="toast" role="status"></div>
+  <canvas id="map" aria-label="Minimap"></canvas>
+  <svg id="speed" viewBox="-50 -50 100 100" role="img" aria-label="Speedometer">
+    <circle r="48" fill="rgb(10 12 20 / 0.65)" stroke="rgb(255 255 255 / 0.6)" stroke-width="2" />
+    <g class="marks"></g>
+    <line class="needle" x1="0" y1="6" x2="0" y2="-34" stroke="#ff6b35" stroke-width="2.5" stroke-linecap="round" />
+    <circle r="3.5" />
+    <circle class="arc" r="45" fill="rgb(10 12 20 / 0.6)" stroke="#ff922b" stroke-width="6" stroke-linecap="round" pathLength="360" stroke-dasharray="0 360" transform="rotate(135)" />
+    <text class="value" y="24" font-size="17" font-weight="700">0</text>
+    <text y="35" font-size="8" opacity="0.7">km/h</text>
+  </svg>
+  <div id="pad" class="touch" role="group" aria-label="Steering">
+    <span id="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(0 12 12)" d="M12 3 3 12l9 9 3-3-6-6 6-6zM19 3l-9 9 9 9 3-3-6-6 6-6z"/></svg></span>
+    <span id="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 3 3 12l9 9 3-3-6-6 6-6zM19 3l-9 9 9 9 3-3-6-6 6-6z"/></svg></span>
+  </div>
+  <button id="gas" class="touch btn" type="button" aria-label="Accelerate"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(90 12 12)" d="M12 3 3 12l9 9 3-3-6-6 6-6zM19 3l-9 9 9 9 3-3-6-6 6-6z"/></svg></button>
+  <button id="back" class="touch btn" type="button" aria-label="Brake and reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(-90 12 12)" d="M12 3 3 12l9 9 3-3-6-6 6-6zM19 3l-9 9 9 9 3-3-6-6 6-6z"/></svg></button>
+  <button id="drift" class="touch btn" type="button" aria-label="Drift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-4a5 5 0 1 1-5-5v3.5L18 5.500 12 .5z"/></svg></button>
+  <button id="honk" class="touch btn" type="button" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l8 5V4L7 9zM17.500 8.500l1.500-1.500a7 7 0 0 1 0 10l-1.500-1.500a5 5 0 0 0 0-7z"/></svg></button>
+  <div id="tools">
+    <button id="menu" type="button" aria-label="Settings" aria-expanded="false"></button>
+    <button id="streetview" type="button">🏘️ Street view</button>
+    <button id="horn" type="button" aria-label="Horn">📣</button>
+    <button id="light" type="button" aria-label="Headlights">💡</button>
+    <button id="time" type="button" aria-label="Change time of day">🌓</button>
+    <button id="rain" type="button" class="off" aria-label="Rain">🌧️</button>
+    <button id="sound" type="button" aria-label="Sound">🔊</button>
+  </div>
+  <aside id="card" aria-live="polite">
+    <button type="button" aria-label="Close">×</button>
+    <small></small>
+    <h2></h2>
+    <p></p>
+    <a target="_blank" rel="noopener">Take me there ↗</a><kbd class="keys">or press Enter</kbd>
+  </aside>
+  <div id="street" hidden>
+    <nav>
+      <button id="prev" type="button" aria-label="Previous houses">◀</button>
+      <span id="page"></span>
+      <button id="forward" type="button" aria-label="Next houses">▶</button>
+      <button id="exit" type="button">Back to driving</button>
+    </nav>
+    <div id="cards"></div>
+  </div>
+  <dialog id="atlas">
+    <header>
+      <strong>Planet map · pick a place and follow the arrow</strong>
+      <button id="tobridge" type="button">🌉 Ride to Tower Bridge</button>
+      <form method="dialog"><button>Close</button></form>
+    </header>
+    <div class="atlas-body">
+      <canvas id="bigmap" aria-label="Planet map"></canvas>
+      <ul></ul>
+    </div>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
