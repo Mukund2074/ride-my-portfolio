@@ -521,7 +521,11 @@ function pointArrow(dt) {
 }
 
 const timer = new THREE.Timer();
-camera.position.set(0, RADIUS + 3.3, 5.5);
+// Set off facing down the first street, so the view is never into a railing.
+const first = roads.find((road) => !road.highway && road.a.angleTo(up) < 1e-3);
+const ahead = first.b.clone().projectOnPlane(up).normalize();
+heading.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(ahead, up), up, ahead.clone().negate()));
+camera.position.copy(local(0, RADIUS + 3.3, 5.5));
 camera.up.copy(UP);
 let cameraHeight = 0;
 

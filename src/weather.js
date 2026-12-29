@@ -10,7 +10,7 @@ const DAY = 240; // seconds for a whole day
 // hour 0..1: dawn, noon, dusk, night
 const moods = [
   { at: 0.0, low: 0xf8a067, mid: 0x6f7fc0, high: 0x1b2a5c, sun: 0xffc58f, power: 2.6, fill: 0.5, stars: 0.5, env: 0.6 },
-  { at: 0.25, low: 0xcfe6ff, mid: 0x7ab6f5, high: 0x2f6fd0, sun: 0xfff4e0, power: 3.4, fill: 0.9, stars: 0, env: 0.9 },
+  { at: 0.25, low: 0x9cc4ee, mid: 0x5e9be0, high: 0x2457b0, sun: 0xfff1d8, power: 2.1, fill: 0.4, stars: 0, env: 0.35 },
   { at: 0.55, low: 0xff8a4c, mid: 0x6a5a9c, high: 0x141c48, sun: 0xff9a5c, power: 2.4, fill: 0.45, stars: 0.6, env: 0.55 },
   { at: 0.78, low: 0x1d2a4a, mid: 0x0e1730, high: 0x03050f, sun: 0x8fa8ff, power: 0.7, fill: 0.3, stars: 1, env: 0.18 },
   { at: 1.0, low: 0xf8a067, mid: 0x6f7fc0, high: 0x1b2a5c, sun: 0xffc58f, power: 2.6, fill: 0.5, stars: 0.5, env: 0.6 },

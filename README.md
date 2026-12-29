@@ -2,6 +2,8 @@
 
 A 3D portfolio you ride through. A panda on a motorbike explores a tiny open-world planet, where every house is one of my projects.
 
+**Play it:** https://ride-mukund-portfolio.netlify.app/
+
 ## Features
 
 - Highways, streets, signals, zebra crossings and speed bumps, laid out afresh on every visit
